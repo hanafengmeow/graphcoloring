@@ -1,6 +1,7 @@
 """Test-graph generators. Every graph carries G.graph = {name, best_known, exact}.
 exact=True -> best_known is the chromatic number (best_known-1 colors is impossible).
-Nodes are always the ints 0..n-1."""
+Nodes are always the ints 0..n-1. Labels are randomly permuted so ids leak no structure;
+the one exception is crown, whose a0,b0,a1,b1,... order is the point of that graph."""
 import glob
 import itertools
 import math
@@ -13,6 +14,16 @@ import numpy as np
 def _tag(G, name, best=None, exact=False, **extra):
     G.graph.update(name=name, best_known=best, exact=exact, **extra)
     return G
+
+
+def _shuffle(G, seed=0, pos=None):
+    """Randomly relabel nodes 0..n-1 so labels carry no structure (hidden groups, grid rows, ring order...).
+    pos = drawing coordinates {old label: (x, y)}, kept in G.graph['pos'] for viz."""
+    perm = dict(zip(G.nodes, np.random.default_rng(seed).permutation(len(G)).tolist()))
+    H = nx.relabel_nodes(G, perm)
+    if pos is not None:
+        H.graph["pos"] = {perm[v]: p for v, p in pos.items()}
+    return H
 
 
 # ---------------- random families (chi unknown / upper bound only) ----------------
@@ -35,11 +46,12 @@ def geometric(n, avg_deg, seed):
 
 
 def planted(n, k, p, seed):
-    """k hidden groups (v % k); edges only BETWEEN groups, prob. p. A k-coloring is guaranteed (upper bound)."""
+    """k hidden groups; edges only BETWEEN groups, prob. p. A k-coloring is guaranteed (upper bound).
+    Labels are shuffled, so the group is not readable from the node id."""
     A = np.triu(np.random.default_rng(seed).random((n, n)) < p, 1)
     g = np.arange(n) % k
     A &= g[:, None] != g[None, :]
-    return _tag(nx.from_numpy_array(A.astype(np.int8)), f"planted_n{n}_k{k}", best=k)
+    return _tag(_shuffle(nx.from_numpy_array(A.astype(np.int8)), seed), f"planted_n{n}_k{k}", best=k)
 
 
 # ---------------- structured families (chi known) ----------------
@@ -51,13 +63,14 @@ def complete(n):
 
 def cycle(n):
     """Ring: 2 colors if n even, 3 if odd."""
-    return _tag(nx.cycle_graph(n), f"cycle_{'even' if n % 2 == 0 else 'odd'}_{n}", 2 + n % 2, True)
+    G = nx.cycle_graph(n)
+    return _tag(_shuffle(G, 0, nx.circular_layout(G)), f"cycle_{'even' if n % 2 == 0 else 'odd'}_{n}", 2 + n % 2, True)
 
 
 def grid(rows, cols):
     """Chessboard grid: bipartite, 2 colors."""
     G = nx.convert_node_labels_to_integers(nx.grid_2d_graph(rows, cols))
-    return _tag(G, f"grid_{rows}x{cols}", 2, True, cols=cols)
+    return _tag(_shuffle(G, 0, {v: (v % cols, -(v // cols)) for v in G}), f"grid_{rows}x{cols}", 2, True)
 
 
 def crown(n):
@@ -72,7 +85,7 @@ def crown(n):
 def mycielski(k):
     """Triangle-free yet chi = k: few edges does not mean few colors."""
     G = nx.convert_node_labels_to_integers(nx.mycielski_graph(k))
-    return _tag(G, f"mycielski_{k}", k, True)
+    return _tag(_shuffle(G), f"mycielski_{k}", k, True)
 
 
 # ---------------- real-world instances (DIMACS .col files in data/) ----------------

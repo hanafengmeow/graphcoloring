@@ -50,6 +50,9 @@ Requires `numpy`, `networkx`, `matplotlib`.
 | `planted` | Hidden k-coloring guaranteed (upper bound on chi) |
 | `complete`, `cycle`, `grid`, `crown`, `mycielski` | Known chi; crown = order trap, Mycielski = triangle-free but high chi |
 
+Node labels are randomly permuted so ids leak no structure (hidden groups, grid rows, ring order);
+`crown` is the exception: its a0,b0,a1,b1,... order is the trap.
+
 ## Real-world instances (DIMACS)
 
 Download from the DIMACS/COLOR instances page and put the `.col` files in `data/`:

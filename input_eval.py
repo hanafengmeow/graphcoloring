@@ -22,6 +22,7 @@ import sys
 import time
 
 import numpy as np
+
 from graphs import app_suite, build_suite, build_viz_suite, complete, gnp, planted
 
 TEAM = ["backtrack", "welsh_powell", "dsatur", "tabucol"]   # module X must expose a function X(adj, k)

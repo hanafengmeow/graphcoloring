@@ -10,13 +10,13 @@ from input_eval import greedy_count, run_one, to_adj
 
 
 def layout(G):
+    if "pos" in G.graph:                     # shuffled graphs keep their drawing coordinates
+        return G.graph["pos"]
     kind, n = G.graph["name"].split("_")[0], len(G)
-    if kind in ("cycle", "complete"):
+    if kind == "complete":
         return nx.circular_layout(G)
     if kind == "crown":                      # a_i on the top row, b_i on the bottom row
         return {v: (v // 2, 1 - v % 2) for v in range(n)}
-    if kind == "grid":
-        return {v: (v % G.graph["cols"], -(v // G.graph["cols"])) for v in range(n)}
     if kind == "geo":                        # use the real point positions
         return {v: G.nodes[v]["pos"] for v in range(n)}
     return nx.spring_layout(G, seed=0)
