@@ -1,79 +1,62 @@
-"""DSATUR-based exact k-coloring (undirected simple graphs).
 
-Input:  adj[v] lists neighbors of vertex v, and k available colors (0..k-1).
-Output: a valid colors list or None if the graph is not k-colorable.
+"""Greedy DSATUR graph coloring.
 
-The fast initial attempt uses greedy DSATUR. If it exceeds k colors,
-DSATUR-guided backtracking checks all valid possibilities.
+Input:
+    adj: adjacency list of an undirected graph
+    k: maximum allowed number of colors
+
+Output:
+    A valid coloring if the number of colors used is <= k.
+    Otherwise, return None.
 """
 
 
 def dsatur(adj: list[list[int]], k: int) -> list[int] | None:
     n = len(adj)
+
     if n == 0:
         return []
+
     if k <= 0:
         return None
+
+    # A graph with a self-loop cannot be properly colored.
     if any(v in adj[v] for v in range(n)):
-        return None  # Self-loop: no valid proper coloring.
+        return None
 
     degree = [len(neighbors) for neighbors in adj]
 
-    def pick_vertex(colors, forbidden):
-        # Highest saturation, then degree, then lowest vertex ID.
-        return max(
-            (v for v in range(n) if colors[v] == -1),
-            key=lambda v: (len(forbidden[v]), degree[v], -v),
+    # -1 means the vertex has not been colored.
+    colors = [-1] * n
+
+    # Store the colors already used by each vertex's neighbors.
+    forbidden = [set() for _ in range(n)]
+
+    for _ in range(n):
+
+        # Pick the vertex with the highest saturation degree.
+        # Break ties by degree, then by vertex ID.
+        v = max(
+            (i for i in range(n) if colors[i] == -1),
+            key=lambda i: (len(forbidden[i]), degree[i], -i)
         )
 
-    # Try fast greedy DSATUR first: a successful result is always valid.
-    greedy_colors = [-1] * n
-    greedy_forbidden = [set() for _ in range(n)]
-    for _ in range(n):
-        v = pick_vertex(greedy_colors, greedy_forbidden)
+        # Find the smallest available color.
         c = 0
-        while c in greedy_forbidden[v]:
+        while c in forbidden[v]:
             c += 1
-        if c >= k:
-            break  # A greedy failure does NOT prove k-coloring impossible.
-        greedy_colors[v] = c
+
+        colors[v] = c
+
+        # Update the saturation of uncolored neighbors.
         for u in adj[v]:
-            if greedy_colors[u] == -1:
-                greedy_forbidden[u].add(c)
-    else:
-        return greedy_colors
+            if colors[u] == -1:
+                forbidden[u].add(c)
 
-    # Exact fallback: backtrack with DSATUR's vertex-ordering heuristic.
-    colors = [-1] * n
-    # Counts are necessary: multiple colored neighbors can share a color.
-    forbidden_counts = [{} for _ in range(n)]
+    # Check k only after coloring all vertices.
+    num_colors = len(set(colors))
 
-    def search(assigned: int, used: int) -> bool:
-        if assigned == n:
-            return True
-        v = pick_vertex(colors, forbidden_counts)
-        forbidden = forbidden_counts[v]
+    if num_colors <= k:
+        return colors
 
-        # Color symmetry: reuse old colors or introduce one new color.
-        for c in range(min(used + 1, k)):
-            if c in forbidden:
-                continue
-            colors[v] = c
-            for u in adj[v]:
-                if colors[u] == -1:
-                    counts = forbidden_counts[u]
-                    counts[c] = counts.get(c, 0) + 1
-
-            if search(assigned + 1, max(used, c + 1)):
-                return True
-
-            for u in adj[v]:
-                if colors[u] == -1:
-                    counts = forbidden_counts[u]
-                    counts[c] -= 1
-                    if counts[c] == 0:
-                        del counts[c]
-            colors[v] = -1
-        return False
-
-    return colors if search(0, 0) else None
+    return None

@@ -19,6 +19,7 @@ import itertools
 import os
 import random
 import time
+from dsatur import dsatur
 
 import matplotlib
 matplotlib.use("Agg")  # remove this line if you want plt.show() windows
@@ -446,11 +447,18 @@ def example_greedy(adj):
     return colors
 
 
+
+# Adapter for DSATUR
+def run_dsatur(adj):
+    return dsatur(adj, len(adj))
+
+
 ALGORITHMS = {
     "greedy": example_greedy,
-    # "dsatur": their_dsatur_function,
+    "dsatur": run_dsatur,
     # "backtracking": their_backtracking_function,
 }
+
 
 
 if __name__ == "__main__":
